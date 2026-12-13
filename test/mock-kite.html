@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mock watchlist</title>
+<style>
+  .selected { background: #ddd; }
+  iframe { position: absolute; left: 300px; top: 0; width: 400px; height: 300px; }
+</style>
+<div id="watchlist">
+  <input id="search">
+  <div id="rows"></div>
+</div>
+<button id="outside">outside the watchlist</button>
+<iframe id="chart" srcdoc="<body>chart</body>"></iframe>
+<script>
+  // Stand-in for the behaviour described in docs/PLAN.md. Not derived from Kite's source.
+  const rows = [
+    { group: 'My group' },
+    { token: 101 }, { token: 102 }, { token: 103 }, { token: 104 },
+  ];
+  let index = 1;
+
+  const mock = window.mock = {
+    opens: [],   // tokens whose chart was opened by `c`
+    cCount: 0,   // every `c` keydown seen, whether or not the shortcut fired
+    select(token) { index = rows.findIndex((r) => r.token === token); scheduleRender(); },
+    selectHeader() { index = 0; scheduleRender(); },
+  };
+
+  function render() {
+    document.getElementById('rows').innerHTML = rows.map((r, i) => {
+      const selected = i === index ? ' selected' : '';
+      return r.group
+        ? `<div class="group-header${selected}">${r.group}</div>`
+        : `<div class="item-wrapper${selected}" data-id="row-${r.token}"><div class="item item-token-${r.token}">SYM${r.token}</div></div>`;
+    }).join('');
+  }
+
+  // Like a framework's nextTick: the DOM changes after the key handler has returned.
+  const scheduleRender = () => Promise.resolve().then(render);
+
+  const move = (step) => { index = (index + step + rows.length) % rows.length; scheduleRender(); };
+
+  function openChart() {
+    const { token } = rows[index];
+    if (!token) throw new TypeError('no item selected');
+    mock.opens.push(token);
+    history.pushState({}, '', `/markets/chart/web/tvc/NSE/SYM${token}/${token}`);
+    // The chart takes focus once it has "loaded".
+    setTimeout(() => document.getElementById('chart').focus(), 100);
+  }
+
+  const shortcuts = { '38': () => move(-1), '40': () => move(1), '67': openChart };
+  const held = [];
+
+  window.addEventListener('keydown', (e) => {
+    if (e.keyCode === 67) mock.cCount++;
+    if (!held.includes(e.keyCode)) held.push(e.keyCode);
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    const active = document.activeElement;
+    if (active !== document.body && !document.getElementById('watchlist').contains(active)) return;
+    shortcuts[held.join('+')]?.(); // exact match on the whole held set
+  });
+  window.addEventListener('keyup', (e) => {
+    const i = held.indexOf(e.keyCode);
+    if (i !== -1) held.splice(i, 1);
+  });
+
+  render();
+</script>
