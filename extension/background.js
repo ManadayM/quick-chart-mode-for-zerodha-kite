@@ -17,3 +17,9 @@ chrome.action.onClicked.addListener(async () => {
 
 chrome.runtime.onInstalled.addListener(restore);
 chrome.runtime.onStartup.addListener(restore);
+
+// The shortcuts are commands because a focused chart iframe hides key presses from the page.
+chrome.commands.onCommand.addListener((command, tab) => {
+  // Tabs without our content script have no receiver.
+  if (tab?.id !== undefined) chrome.tabs.sendMessage(tab.id, { command }).catch(() => {});
+});

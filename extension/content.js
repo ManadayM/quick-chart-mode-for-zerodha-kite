@@ -11,6 +11,9 @@
   let openTimer;
   let guardUntil = 0;
 
+  // While watchlist.js has its panel open, the arrows are its alone.
+  const panelOpen = () => globalThis.watchlistPanel?.isOpen();
+
   const selectedRow = () => document.querySelector('.item-wrapper.selected[data-id]');
 
   // A chart iframe that took focus by itself. If the mouse is over it, the user clicked into it.
@@ -37,7 +40,7 @@
   }
 
   function onKeyDown(e) {
-    if (!enabled || !e.isTrusted || !ARROWS.includes(e.key)) return;
+    if (!enabled || panelOpen() || !e.isTrusted || !ARROWS.includes(e.key)) return;
     if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || isEditable(e.target)) return;
     clearTimeout(openTimer);
     held.add(e.key);
@@ -54,6 +57,7 @@
   function open() {
     const previousId = startId;
     startId = undefined;
+    if (panelOpen()) return;
 
     const row = selectedRow();
     if (!row || row.dataset.id === previousId) return;
@@ -80,6 +84,8 @@
       if (Date.now() >= guardUntil) clearInterval(timer);
     }, GUARD_POLL_MS);
   }
+
+  globalThis.quickChart = { chartStoleFocus, guardFocus }; // watchlist.js opens charts too
 
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keyup', onKeyUp, true);

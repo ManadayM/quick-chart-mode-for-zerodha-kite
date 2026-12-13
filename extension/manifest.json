@@ -1,18 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Quick Chart Mode for Zerodha Kite",
-  "version": "1.0.0",
-  "description": "In the Kite watchlist, Up/Down also opens the chart of the selected security.",
+  "version": "1.1.0",
+  "description": "Up/Down in the Kite watchlist opens each chart. Alt+W saves a chart to your own list; Alt+Q shows it.",
   "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://kite.zerodha.com/*"],
-      "js": ["content.js"],
+      "js": ["content.js", "watchlist.js"],
       "run_at": "document_start",
       "all_frames": false
     }
   ],
   "background": { "service_worker": "background.js" },
+  "commands": {
+    "add-to-watchlist": {
+      "suggested_key": { "default": "Alt+W" },
+      "description": "Add the chart on screen to My Watchlist"
+    },
+    "toggle-watchlist": {
+      "suggested_key": { "default": "Alt+Q" },
+      "description": "Open or close My Watchlist"
+    }
+  },
   "action": {
     "default_title": "Quick Chart Mode for Zerodha Kite",
     "default_icon": {

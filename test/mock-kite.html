@@ -3,12 +3,15 @@
 <title>Mock watchlist</title>
 <style>
   .selected { background: #ddd; }
-  iframe { position: absolute; left: 300px; top: 0; width: 400px; height: 300px; }
+  aside.container-left { position: fixed; left: 0; top: 60px; width: 400px; bottom: 0; }
+  iframe { position: absolute; left: 420px; top: 0; width: 400px; height: 300px; }
 </style>
-<div id="watchlist">
-  <input id="search">
-  <div id="rows"></div>
-</div>
+<aside class="container-left">
+  <div id="watchlist">
+    <input id="search">
+    <div id="rows"></div>
+  </div>
+</aside>
 <button id="outside">outside the watchlist</button>
 <iframe id="chart" srcdoc="<body>chart</body>"></iframe>
 <script>
@@ -22,6 +25,8 @@
   const mock = window.mock = {
     opens: [],   // tokens whose chart was opened by `c`
     cCount: 0,   // every `c` keydown seen, whether or not the shortcut fired
+    routes: [],  // paths the router was sent to by popstate
+    keys: [],    // every keydown and keyup that reached the page's window listeners
     select(token) { index = rows.findIndex((r) => r.token === token); scheduleRender(); },
     selectHeader() { index = 0; scheduleRender(); },
   };
@@ -52,7 +57,14 @@
   const shortcuts = { '38': () => move(-1), '40': () => move(1), '67': openChart };
   const held = [];
 
+  // Like a router: follows popstate, and the chart takes focus once it has "loaded".
+  window.addEventListener('popstate', () => {
+    mock.routes.push(location.pathname);
+    setTimeout(() => document.getElementById('chart').focus(), 100);
+  });
+
   window.addEventListener('keydown', (e) => {
+    mock.keys.push(`down ${e.key}`);
     if (e.keyCode === 67) mock.cCount++;
     if (!held.includes(e.keyCode)) held.push(e.keyCode);
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -61,6 +73,7 @@
     shortcuts[held.join('+')]?.(); // exact match on the whole held set
   });
   window.addEventListener('keyup', (e) => {
+    mock.keys.push(`up ${e.key}`);
     const i = held.indexOf(e.keyCode);
     if (i !== -1) held.splice(i, 1);
   });
